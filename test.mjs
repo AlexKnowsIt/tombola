@@ -1,35 +1,81 @@
 // Aufruf: node test.mjs
 import assert from "node:assert/strict";
-import { PRIZES, randomCells, validCells, validCard, randomCard, startRound, draw } from "./game.js";
-import { SMORFIA } from "./smorfia.js";
+import { existsSync, readFileSync } from "node:fs";
+import * as G from "./js/game.js";
+import { SMORFIA } from "./js/smorfia.js";
 
-assert.equal(SMORFIA.length, 90);
-assert.ok(SMORFIA.every((s) => s.length === 3 && s.every(Boolean)));
-assert.equal(SMORFIA[24][0], "Natale");
-assert.equal(SMORFIA[47][0], "'O muorto che pparla");
-assert.equal(SMORFIA[89][0], "'A paura");
+// Inhalte: 90 Begriffe, jedes Bild und jede Ansage vorhanden
+const icons = readFileSync("assets/icons.svg", "utf8");
+const has = (i) => assert.ok(icons.includes(`id="i-${i}"`), `Bild fehlt: ${i}`);
+assert.equal(SMORFIA.length, 91);
+for (const s of SMORFIA.slice(1)) {
+  assert.ok(s.nap && s.de && s.quip);
+  has(s.icon);
+  assert.ok(existsSync(`assets/voice/${s.n}.mp3`), `Ansage fehlt: ${s.n}`);
+}
+[...G.MOTIFS, ...G.AVATARS, ...G.REACTIONS, ...G.BOTS.map((b) => b[1])].forEach(has);
+assert.equal(SMORFIA[25].nap, "Natale");
+assert.equal(SMORFIA[90].nap, "’A paura");
+assert.equal(JSON.parse(readFileSync("assets/voice/offsets.json")).length, 91);
 
-for (let i = 0; i < 2000; i++) assert.ok(validCells(randomCells()));
-const bad = randomCells();
-bad[bad.findIndex(Boolean)] = 0;
-assert.ok(!validCells(bad));
-for (const k of [null, {}, { ...randomCard(), color: 99 }, { ...randomCard(), motif: "x" }, { ...randomCard(), cells: "x" }]) assert.ok(!validCard(k));
+// Karten
+for (let i = 0; i < 2000; i++) {
+  const cells = G.buildCells();
+  assert.ok(G.validCells(cells));
+  for (let c = 0; c < 9; c++) assert.ok([0, 1, 2].some((r) => cells[r * 9 + c]));
+}
+for (let i = 0; i < 1000; i++) { // beliebige Wunschzahlen landen alle auf der Karte
+  const want = [], size = Math.floor(Math.random() * 16);
+  for (const n of G.shuffle(Array.from({ length: 90 }, (_, i) => i + 1))) if (want.length < size && want.filter((w) => G.colOf(w) === G.colOf(n)).length < 3) want.push(n);
+  const cells = G.buildCells(want);
+  assert.ok(G.validCells(cells) && want.every((n) => cells.includes(n)));
+}
+for (let i = 0; i < 200; i++) {
+  const s = G.series();
+  assert.ok(s.length === 6 && s.every(G.validCells));
+  assert.equal(new Set(s.flat()).size, 91); // 1 bis 90 plus Leerfeld
+}
+for (const k of [null, {}, { ...G.newCard(), stock: "x" }, { ...G.newCard(), motif: 1 }, { ...G.newCard(), cells: "x" }]) assert.equal(G.cleanCard(k), null);
+assert.equal(G.cleanCard({ ...G.newCard(), title: "x".repeat(99) }).title.length, 18);
 
-for (let i = 0; i < 500; i++) {
-  const g = { players: ["A", "B", "C"].map((name) => ({ name, points: 0, card: null })) };
-  startRound(g);
-  g.players.push({ name: "Zu spät", points: 0, card: randomCard() });
-  while (g.phase === "play") draw(g);
-  assert.deepEqual(g.wins.map((w) => w.prize), PRIZES.map((p) => p[0]));
-  assert.equal(new Set(g.drawn).size, g.drawn.length);
-  assert.equal(g.players[3].points, 0);
-  assert.equal(g.players.reduce((s, p) => s + p.points, 0), g.wins.reduce((s, w) => s + w.points * w.names.length, 0));
+// Ganze Runden: Taler bleiben erhalten, Preise fallen in Reihenfolge
+const total = (g) => g.players.reduce((s, p) => s + p.coins, 0);
+for (let i = 0; i < 400; i++) {
+  const g = G.newGame("X", { tombolino: i % 2 === 0, caller: "turns" });
+  for (let j = 0; j < 2 + (i % 5); j++) G.addPlayer(g, { id: j, name: "P" + j, avatar: "pizza", bot: j > 0 });
+  const before = total(g);
+  assert.deepEqual(G.startRound(g), []);
+  const late = G.addPlayer(g, { id: "late", name: "Spät", avatar: "fish" });
+  assert.equal(before, total(g) - G.START_COINS + g.prizes.reduce((s, p) => s + p.amount, 0));
+  let wrong = 0;
+  while (g.phase === "play") {
+    const turn = g.turn;
+    G.draw(g);
+    assert.notEqual(g.turn, turn);
+    if (g.drawn.length === 1) { const r = G.claim(g, g.players[0]); assert.ok(!r.ok); wrong += r.fee; }
+    assert.equal(G.claim(g, late), null);
+    for (const p of g.players) if (G.winningCard(g, p) >= 0) {
+      assert.ok(G.missing(g, p) <= 0);
+      assert.ok(G.claim(g, p).ok);
+      assert.equal(G.claim(g, p), null);
+      assert.equal(G.draw(g), 0); // solange andere noch rufen dürfen, wird nicht gezogen
+    }
+    G.settle(g);
+  }
+  assert.ok(wrong > 0 && g.prizes.slice(0, 5).every((p) => p.winners.length));
+  const unpaid = g.prizes.filter((p) => !p.winners.length).reduce((s, p) => s + p.amount, 0);
+  assert.equal(total(g) + unpaid, before + G.START_COINS);
+  assert.ok(g.awards.length);
 }
 
-// Gleichstand: identische Karten punkten gleich.
-const card = randomCard();
-const g = { players: ["A", "B"].map((name) => ({ name, points: 0, card })) };
-startRound(g);
-while (g.phase === "play") draw(g);
-assert.deepEqual(g.players.map((p) => p.points), [29, 29]);
+// Pleite: Nonna hilft aus. Gleichstand: beide teilen. Geheimnisse bleiben beim Gastgeber.
+const g = G.newGame("X");
+const [a, b] = ["a", "b"].map((id) => G.addPlayer(g, { id: "geheim-" + id, name: id, avatar: "pizza" }));
+a.coins = 3;
+a.cards = [G.newCard()];
+b.cards = [G.cleanCard(a.cards[0])];
+assert.deepEqual(G.startRound(g), [a.k]);
+while (g.phase === "play") { G.draw(g); for (const p of [a, b]) if (G.winningCard(g, p) >= 0) G.claim(g, p); G.settle(g); }
+assert.ok(g.prizes.every((p) => p.winners.length === 2));
+assert.ok(!JSON.stringify(G.viewFor(g, a)).includes("geheim"));
 console.log("ok");

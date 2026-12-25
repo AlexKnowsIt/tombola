@@ -2,18 +2,30 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tombola Napoletana</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍋</text></svg>">
+<meta name="description" content="Die neapolitanische Weihnachtstombola für alle Handys am Tisch: Panariello schütteln, Bohnen legen, Ambo rufen. Kostenlos, ohne Anmeldung.">
+<meta name="theme-color" content="#0d2747">
+<meta property="og:title" content="Tombola Napoletana">
+<meta property="og:description" content="Panariello schütteln, Bohnen legen, Ambo rufen. Kostenlos im Browser, zusammen oder gegen die Famiglia.">
+<meta property="og:image" content="https://alexknowsit.github.io/tombola/assets/og.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tombola">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="assets/fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>Tombola <span lang="nap">Napoletana</span></h1><p id="status" role="status"></p></header>
-<main id="app"></main>
+<div id="icons" hidden></div>
+<div id="app"></div>
+<canvas id="sky" aria-hidden="true"></canvas>
 <div id="live" class="sr" aria-live="polite"></div>
-<dialog id="picker" aria-label="Zahl wählen"></dialog>
 <noscript>Dieses Spiel braucht JavaScript.</noscript>
+<script src="config.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

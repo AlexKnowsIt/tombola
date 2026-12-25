@@ -1,22 +1,38 @@
 # Tombola Napoletana
 
-Tombola für zu Hause im Browser, mit den Begriffen der neapolitanischen Smorfia, italienischer Ansage und mehreren Spielern gleichzeitig.
+Die neapolitanische Weihnachtstombola für den Browser: Panariello schütteln, Bohnen legen, Ambo rufen. Kostenlos, ohne Anmeldung, für iPhone, Laptop und Fernseher.
 
-## Spielen
+## So lässt sich spielen
 
-1. Eine Person gibt ihren Namen ein und wählt **Neuen Raum öffnen**.
-2. Sie teilt den Link oder den fünfstelligen Code.
-3. Alle suchen sich eine Karte aus oder gestalten eine eigene (Zahlen, Farbe, Motiv).
-4. Der Gastgeber startet und zieht die Zahlen, einzeln oder automatisch.
+- **Tisch eröffnen:** Eine Person ist Gastgeber, alle anderen scannen den QR-Code oder tippen den Raumcode ein.
+- **Gegen die Famiglia:** allein gegen Nonna Carmela, Zio Gennaro und Cugina Titina. Sie lassen sich auch an jeden Tisch dazusetzen.
+- **Echte Karten:** Die App zieht, liest vor und führt das Cartellone. Passende Karten druckt sie als vollständige Serien (6 Karten, jede Zahl genau einmal).
+- **Großer Bildschirm:** In der Lobby „Nur zuschauen“ einschalten, dann zeigt das Gerät Cartellone und Panariello.
 
-Treffer werden automatisch markiert. Punkte bekommt, wer zuerst Ambo (2), Terno (3), Quaterna (4), Cinquina (5) oder Tombola (15) schafft. Bei Gleichstand punkten alle Gewinner. Die Punkte laufen über mehrere Runden weiter.
+## Regeln
 
-Die Ansage nutzt die italienische Stimme des Geräts. Beim Gastgeber ist sie an, bei allen anderen zuerst aus, damit im selben Raum nicht alle Handys durcheinanderreden.
+Karten kosten Schokotaler, daraus entsteht der Topf für Ambo, Terno, Quaterna, Cinquina und Tombola (auf Wunsch auch Tombolino). Im klassischen Modus deckt jeder selbst ab und ruft selbst. Nach einem richtigen Ruf dürfen andere fünf Sekunden lang mitrufen und teilen. Ein falscher Ruf kostet 5 Taler und bringt eine Pernacchia. Im gemütlichen Modus übernimmt die App Abdecken und Rufen.
 
-## Technik
+## Veröffentlichen
 
-Statische Dateien ohne Build-Schritt. Das Gerät des Gastgebers führt den Spielstand, die anderen verbinden sich per WebRTC ([PeerJS](https://peerjs.com), Version 1.5.5 in `vendor/`). Zum Verbindungsaufbau dient der öffentliche PeerJS-Server, darum ist Internet nötig. Einen eigenen Spielserver gibt es nicht.
+Statische Dateien, kein Build-Schritt. Bei GitHub Pages: Settings → Pages → Deploy from a branch → `main`, Ordner `/ (root)`. Auf einem eigenen Server reicht ein beliebiger Webserver mit HTTPS. Bei anderer Adresse als `alexknowsit.github.io/tombola` die Zeile `og:image` in `index.html` anpassen.
 
-- Lokal starten: `python3 -m http.server 8000`
-- Regeln testen: `node test.mjs`
-- Veröffentlichen: beliebiger statischer Webspace, zum Beispiel GitHub Pages (Settings → Pages → Deploy from a branch)
+Die Geräte verbinden sich direkt per WebRTC, der Gastgeber führt den Spielstand. Zum Kennenlernen der Geräte dient der öffentliche PeerJS-Server. Wer unabhängig sein will, startet `npx peer --port 9000` auf einem eigenen Server und trägt ihn in `config.js` ein.
+
+## Entwickeln
+
+- Starten: `python3 -m http.server 8000`
+- Regeln prüfen: `node test.mjs`
+- Ansage neu erzeugen: `tools/make-voice.py`
+
+| Datei | Aufgabe |
+|---|---|
+| `js/game.js` | Regeln, Karten, Serien (ohne Browser) |
+| `js/host.js` | Spielleitung beim Gastgeber, Mitspieler der Famiglia |
+| `js/net.js` | Verbindungen und Wiederverbinden |
+| `js/app.js` | Zustand dieses Geräts, Reaktion auf Ereignisse |
+| `js/ui.js` | Oberfläche |
+| `js/basket.js`, `js/party.js`, `js/scene.js` | Panariello, Schnee und Konfetti, Winterbild |
+| `js/audio.js`, `js/smorfia.js` | Ansage und Klänge, die 90 Begriffe |
+
+Nach Änderungen an Stimme oder Schriften `CACHE` in `sw.js` hochzählen. Fremde Bestandteile: `vendor/LICENSES.md`.
