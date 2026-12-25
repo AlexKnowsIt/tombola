@@ -136,7 +136,7 @@ export function createHost(g, deliver) {
 
   function join({ id, name, avatar }) {
     if (typeof id !== "string" || id.length < 8 || typeof name !== "string") return null;
-    name = name.trim().slice(0, 16) || "Gast";
+    name = name.trim().slice(0, 16) || "Ospite";
     avatar = G.AVATARS.includes(avatar) ? avatar : G.AVATARS[0];
     let p = g.players.find((p) => p.id === id) ?? g.players.find((p) => !p.online && p.name === name); // Tab zu, neu geöffnet
     const fresh = !p;

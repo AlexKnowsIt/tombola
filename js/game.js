@@ -195,19 +195,21 @@ export function finish(g) {
     const top = Math.max(...ps.map(f));
     return top >= min ? ps.filter((p) => f(p) === top) : [];
   };
-  const add = (title, icon, list, text) => list.length && list.length < 3 && g.awards.push({ title, icon, who: list.map((p) => p.k), text });
+  // Nur Textbausteine und Zahl, denn jedes Gerät zeigt sie in seiner Sprache.
+  const add = (title, icon, list, text, n) => list.length && list.length < 3 && g.awards.push({ title, icon, who: list.map((p) => p.k), text, n });
   const plus = (p) => p.coins - p.stats.before;
-  add("Glückspilz", "four-leaf-clover", best(plus, 1), `${Math.max(...ps.map(plus))} Taler Gewinn`);
-  add("Preisjäger", "eagle", best((p) => p.stats.prizes, 2), `${Math.max(...ps.map((p) => p.stats.prizes))} Preise geholt`);
-  add("Falscher Alarm", "loudspeaker", best((p) => p.stats.wrong, 1), `${Math.max(...ps.map((p) => p.stats.wrong))}-mal umsonst gerufen`);
+  add("Glückspilz", "four-leaf-clover", best(plus, 1), "{0} Taler Gewinn", Math.max(...ps.map(plus)));
+  add("Preisjäger", "eagle", best((p) => p.stats.prizes, 2), "{0} Preise geholt", Math.max(...ps.map((p) => p.stats.prizes)));
+  add("Falscher Alarm", "loudspeaker", best((p) => p.stats.wrong, 1), "{0}-mal umsonst gerufen", Math.max(...ps.map((p) => p.stats.wrong)));
   if (g.settings.mark === "self") {
     const slept = (p) => (p.bot ? 0 : p.cards.reduce((s, k, i) => s + k.cells.filter((n) => n && g.drawn.includes(n) && !p.marks[i].includes(n)).length, 0));
-    add("Schlafmütze", "sleeping-face", best(slept, 1), `${Math.max(...ps.map(slept))} Zahlen übersehen`);
+    const most = Math.max(...ps.map(slept));
+    add("Schlafmütze", "sleeping-face", best(slept, 1), most === 1 ? "1 Zahl übersehen" : "{0} Zahlen übersehen", most);
   }
   const losers = ps.filter((p) => !g.wonCards.some((w) => w.startsWith(`${p.k}:`)));
   if (losers.length) {
     const miss = (p) => 15 - Math.max(...p.cards.map((k) => hits(g, k.cells))), low = Math.min(...losers.map(miss));
-    if (low > 0) add("Pechvogel", "crying-face", losers.filter((p) => miss(p) === low), low === 1 ? "Nur 1 Zahl hat gefehlt" : `Nur ${low} Zahlen haben gefehlt`);
+    if (low > 0) add("Pechvogel", "crying-face", losers.filter((p) => miss(p) === low), low === 1 ? "Nur 1 Zahl hat gefehlt" : "Nur {0} Zahlen haben gefehlt", low);
   }
 }
 

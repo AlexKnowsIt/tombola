@@ -2,7 +2,7 @@
 // Programmdateien kommen immer frisch aus dem Netz, Bilder, Schriften und Stimme aus dem Speicher.
 const CACHE = "tombola-1";
 const CORE = ["./", "style.css", "config.js", "manifest.webmanifest", "vendor/peerjs.min.js", "vendor/preact-htm.js", "vendor/qrcode.js",
-  ...["app", "audio", "basket", "game", "host", "net", "party", "scene", "smorfia", "ui"].map((f) => `js/${f}.js`),
+  ...["app", "audio", "basket", "game", "host", "i18n", "lang/en", "lang/it", "net", "party", "scene", "smorfia", "ui"].map((f) => `js/${f}.js`),
   "assets/icons.svg", "assets/voice/offsets.json", ...["shrikhand", "alfa", "figtree"].map((f) => `assets/fonts/${f}.woff2`)];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("tombola-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim())));

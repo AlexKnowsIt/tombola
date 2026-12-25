@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import * as G from "./js/game.js";
 import { SMORFIA } from "./js/smorfia.js";
+import it from "./js/lang/it.js";
+import en from "./js/lang/en.js";
 
 // Inhalte: 90 Begriffe, jedes Bild und jede Ansage vorhanden
 const icons = readFileSync("assets/icons.svg", "utf8");
@@ -17,6 +19,20 @@ for (const s of SMORFIA.slice(1)) {
 assert.equal(SMORFIA[25].nap, "Natale");
 assert.equal(SMORFIA[90].nap, "’A paura");
 assert.equal(JSON.parse(readFileSync("assets/voice/offsets.json")).length, 91);
+
+// Übersetzungen: keine Lücken, keine Leichen, gleiche Platzhalter
+const code = ["ui", "app", "game"].map((f) => readFileSync(`js/${f}.js`, "utf8"));
+const keys = new Set(code.flatMap((c) => [...c.matchAll(/\bT\("([^"]+)"/g)].map((m) => m[1])));
+const strings = (c) => [...c.matchAll(/"([^"]*)"/g)].map((m) => m[1]).filter((t) => /[A-ZÄÖÜ{ ]/.test(t));
+const extra = [...strings(code[0].match(/^const (?:MODES|IDEAS) = .*/gm).join()), ...[...code[0].matchAll(/^  \w+: \["([^"]+)", html/gm)].map((m) => m[1])];
+const awards = strings(code[2].slice(code[2].indexOf("const add =")));
+for (const k of [...extra, ...awards]) keys.add(k);
+const slots = (t) => (t.match(/\{\d\}/g) ?? []).sort().join();
+for (const [name, d] of Object.entries({ it, en })) {
+  for (const k of keys) assert.ok(d.text[k], `${name} fehlt: ${k}`);
+  for (const [k, v] of Object.entries(d.text)) { assert.ok(keys.has(k), `${name} unbenutzt: ${k}`); assert.equal(slots(v), slots(k), k); }
+  assert.ok(d.smorfia.length === 90 && d.smorfia.every((x) => x.length === 2 && x.every(Boolean)), name);
+}
 
 // Karten
 for (let i = 0; i < 2000; i++) {

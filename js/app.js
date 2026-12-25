@@ -4,6 +4,7 @@ import { openRoom, joinRoom } from "./net.js";
 import { sound, say, hush, fx, preload, termDelay, voiceOn } from "./audio.js";
 import { confetti, erupt, snow } from "./party.js";
 import { mount } from "./ui.js";
+import { T } from "./i18n.js";
 
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ";
 const rand = (n) => Array.from({ length: n }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join("");
@@ -44,7 +45,7 @@ export const A = {
     } else {
       S.nope = `${c}:${n}:${Date.now()}`;
       fx.nope();
-      A.note(`Die ${n} wurde noch nicht gezogen.`);
+      A.note(T("Die {0} wurde noch nicht gezogen.", n));
     }
     render();
   },
@@ -52,7 +53,7 @@ export const A = {
   pull() { if (!S.canPull) return; A.set({ canPull: false }); send({ t: "draw" }); },
 
   open({ bots = 0, table = false } = {}) {
-    if (!S.me.name.trim() && !table) A.profile({ name: "Gastgeber" });
+    if (!S.me.name.trim() && !table) A.profile({ name: T("Gastgeber") });
     const g = G.newGame(rand(5), table ? { caller: "host" } : bots ? { together: false } : load("settings", {}));
     g.table = table;
     g.solo = bots > 0 || table;
@@ -62,8 +63,8 @@ export const A = {
   },
   resume() { const { g } = S.resume; myId = sessionStorage.id = g.players[0].id; run(g, true); },
   join(code = S.code) {
-    if (code.length !== 5) return A.note("Der Raumcode hat 5 Buchstaben.");
-    if (!S.me.name.trim()) return A.note("Sag uns kurz deinen Namen.");
+    if (code.length !== 5) return A.note(T("Der Raumcode hat 5 Buchstaben."));
+    if (!S.me.name.trim()) return A.note(T("Sag uns kurz deinen Namen."));
     history.replaceState(null, "", "#" + code);
     sessionStorage.join = code;
     A.set({ code, net: "connecting", missing: "" });
@@ -86,10 +87,10 @@ export const A = {
   async share() {
     const url = location.origin + location.pathname + "#" + S.v.code;
     try {
-      if (navigator.share) return await navigator.share({ title: "Tombola Napoletana", text: `Komm an den Tisch! Raum ${S.v.code}`, url });
+      if (navigator.share) return await navigator.share({ title: "Tombola Napoletana", text: T("Komm an den Tisch! Raum {0}", S.v.code), url });
       await navigator.clipboard.writeText(url);
-      A.note("Link kopiert.");
-    } catch (e) { if (e.name !== "AbortError") prompt("Link zum Mitspielen:", url); }
+      A.note(T("Link kopiert."));
+    } catch (e) { if (e.name !== "AbortError") prompt(T("Link zum Mitspielen:"), url); }
   },
 };
 
@@ -128,7 +129,7 @@ function run(g, again) {
 
 // ---------- Neuer Stand vom Gastgeber ----------
 function receive(m) {
-  if (m.t === "kicked") { A.note("Der Gastgeber hat dich vom Tisch genommen."); return setTimeout(A.leave, 1500); }
+  if (m.t === "kicked") { A.note(T("Der Gastgeber hat dich vom Tisch genommen.")); return setTimeout(A.leave, 1500); }
   if (m.t !== "state") return;
   const old = S.v, v = m.v;
   if (!old || old.round !== v.round) S.marks = v.marks.map((x) => [...x]);
@@ -174,8 +175,8 @@ const on = {
     if (v.players.length > 1 || v.table) say("start");
     fx.bell();
   },
-  loan(ev, v) { A.note(ev.k === v.me ? "Pleite? Nonna steckt dir 50 Taler zu." : `Nonna steckt ${nameOf(v, ev.k)} 50 Taler zu.`, "old-woman"); },
-  join(ev, v) { if (ev.k !== v.me) { A.note(`${nameOf(v, ev.k)} setzt sich an den Tisch.`, v.players.find((p) => p.k === ev.k)?.avatar); fx.pop(); } },
+  loan(ev, v) { A.note(ev.k === v.me ? T("Pleite? Nonna steckt dir 50 Taler zu.") : T("Nonna steckt {0} 50 Taler zu.", nameOf(v, ev.k)), "old-woman"); },
+  join(ev, v) { if (ev.k !== v.me) { A.note(T("{0} setzt sich an den Tisch.", nameOf(v, ev.k)), v.players.find((p) => p.k === ev.k)?.avatar); fx.pop(); } },
   draw({ n }) {
     clearTimeout(revealTimer);
     hush();
@@ -193,7 +194,7 @@ const on = {
     });
   },
   claim(ev, v) {
-    const who = ev.k === null ? "" : ev.k === v.me ? "Du!" : nameOf(v, ev.k), mine = ev.k === v.me;
+    const who = ev.k === null ? "" : ev.k === v.me ? T("Du!") : nameOf(v, ev.k), mine = ev.k === v.me;
     if (ev.first) {
       const id = Math.random(), big = ev.name === "Tombola";
       S.stamp = { id, name: ev.name, who, avatar: v.players.find((p) => p.k === ev.k)?.avatar, big, stake: ev.stake ?? v.settings.stakes[v.level] };
@@ -203,7 +204,7 @@ const on = {
       wait(650, () => fx.win(ev.name));
       confetti(big ? 150 : mine ? 100 : 40, 0.5, 0.35, mine ? 14 : 0);
       if (big) erupt();
-    } else { bubble(ev.k, { text: `Auch ${ev.name}!` }); fx.bell(); if (mine) confetti(60, 0.5, 0.6, 8); }
+    } else { bubble(ev.k, { text: T("Auch {0}!", ev.name) }); fx.bell(); if (mine) confetti(60, 0.5, 0.6, 8); }
     if (mine && v.settings.mark === "self") { // Übersehenes auf der Gewinnerkarte nachlegen
       S.marks = S.marks.map((m, i) => (i === ev.card ? [...new Set([...m, ...v.cards[i].cells.filter((n) => n && v.drawn.includes(n))])] : m));
       S.marks[ev.card].forEach((n) => send({ t: "mark", c: ev.card, n }));
@@ -214,11 +215,11 @@ const on = {
     fx.raspberry();
     bubble(ev.k, { icon: "loudspeaker" });
     const mine = ev.k === v.me;
-    A.note(mine ? `Prrrt! Falscher Alarm, ${ev.fee} Taler in den Topf.` : `Prrrt! ${nameOf(v, ev.k)} hat umsonst gerufen.`, "clown-face");
+    A.note(mine ? T("Prrrt! Falscher Alarm, {0} Taler in den Topf.", ev.fee) : T("Prrrt! {0} hat umsonst gerufen.", nameOf(v, ev.k)), "clown-face");
     if (mine) S.shake = Math.random();
     wait(1050, () => say("fail", { cut: false }));
   },
-  settle(ev, v) { if (v.prizes[v.prizes.findIndex((p) => p.name === ev.name)].winners.includes(v.me)) { fx.coin(); A.note(`+${ev.each} Taler für dich!`, "coin"); } },
+  settle(ev, v) { if (v.prizes[v.prizes.findIndex((p) => p.name === ev.name)].winners.includes(v.me)) { fx.coin(); A.note(T("+{0} Taler für dich!", ev.each), "coin"); } },
   over(_, v) { hush(); confetti(120, 0.5, 0.3, 20); if (v.players.find((p) => p.k === v.me)?.delta > 0) fx.coin(); },
   say(ev) { bubble(ev.k, { text: G.PHRASES[ev.i] }); if (sound.fx && voiceOn()) say("f" + ev.i, { cut: false, rate: 0.92 + (ev.k % 4) * 0.09 }); },
   react(ev) { bubble(ev.k, { icon: G.REACTIONS[ev.i] }); fx.whoosh(); },

@@ -294,3 +294,10 @@ details label { margin-bottom: 10px; }
   .print { display: block; } .sheet6 { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm 8mm; break-after: page; align-content: start; } .sheet6:last-child { break-after: auto; }
   .card, .cells, .cell { box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; } .cell { aspect-ratio: 1 / 1.05; }
 }
+
+/* Sprachwahl auf der Startseite */
+.langs { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top) + 8px); right: var(--r); display: flex; gap: 2px; padding: 0; }
+.langs button { min-height: 44px; min-width: 40px; padding: 0 6px; background: none; color: #fff; font-size: 15px; text-shadow: 0 1px 4px #041224; }
+.langs [aria-pressed=true]:not(.cell) { border: 0; background: none; color: var(--gold); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+@media (max-width: 899px) { .hero { padding-top: calc(env(safe-area-inset-top) + 58px); } }
+@media (min-width: 900px) { .langs { position: fixed; top: 88px; right: 40px; } .langs button { font-size: 17px; min-width: 48px; } }
